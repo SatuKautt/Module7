@@ -26,5 +26,7 @@ export class GameRunner {
     }
 }
 
-GameRunner.main();
+if (require.main === module) {
+    GameRunner.main();
+}
 

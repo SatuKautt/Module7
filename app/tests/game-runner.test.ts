@@ -4,34 +4,35 @@ import {GameRunner} from '../src/game-runner';
 import * as fs from 'fs';
 
 let seed = 6;
-function seededRandom(min = 0, max = 1): number  {
+function seededRandom(min = 0, max = 1): number {
     seed = (seed * 9301 + 49297) % 233280;
     const rnd = seed / 233280;
     return min + rnd * (max - min);
 }
 
-function outputRunToFile(fileName: string) {
+function playSeededGames(): string {
     const oldLog = console.log;
-    if (fs.existsSync(fileName)) {
-        fs.unlinkSync(fileName);
+    let output = '';
+    console.log = (message: string) => { output += message + '\n'; };
+    try {
+        for (let i = 0; i < 10; i++) {
+            seed = i;
+            GameRunner.runProgram(seededRandom);
+        }
+    } finally {
+        console.log = oldLog;
     }
-    console.log = function(str: string) {
-        fs.appendFileSync(fileName, str + '\n');
-    };
-    for (let i=0; i < 10; i++) {
-        seed = i;
-        GameRunner.runProgram(seededRandom);
-    }
-    console.log = oldLog;
+    return output;
 }
 
-// it('should generate the golden master', function()  {
-// 	outputRunToFile('master.txt');
-// });
+describe('GameRunner', () => {
+    it('produces the same output as the golden master', () => {
+        const master = fs.readFileSync('master.txt', 'utf8').replace(/\r\n/g, '\n');
+        expect(playSeededGames()).to.equal(master);
+    });
 
-it("master output and new output match", function() {
-    outputRunToFile('test-run.txt');
-    const master = fs.readFileSync('master.txt', 'utf8');
-    const output = fs.readFileSync('test-run.txt' ,'utf8');
-    expect(master).to.be.equal(output);
+    it('ends every game with a player holding six coins', () => {
+        const lines = playSeededGames().split('\n');
+        expect(lines.filter(line => line.indexOf('now has 6 Gold Coins.') >= 0)).to.have.length(10);
+    });
 });
